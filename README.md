@@ -1,3 +1,9 @@
+V3 has the following updates:
+1. Added and revised the logo of several callsigns.
+2. Route fetch uses "https://adsb.im/api/0/routeset", which has more reliable response.
+3. Ignores non-commercial aircrafts. 
+
+
 # ESP32 Flight Radar
 
 Live nearby aircraft display for ESP32, using an HUB75 LED matrix panel and the free [adsb.lol](https://adsb.lol) API.
