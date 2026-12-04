@@ -1,7 +1,11 @@
+V5 has the following updates:
+1. Added and revised the logo of several callsigns.
+2. adsb.im API raised new requirements. Now, instead of fetching the route when updating the display, the route information is fetched once right after the flight list is acquired (every 3 min). You also need to type in @youremail in the query (line #2214).
+
 V3 has the following updates:
 1. Added and revised the logo of several callsigns.
 2. Route fetch uses "https://adsb.im/api/0/routeset", which has more reliable response.
-3. Ignores non-commercial aircrafts. 
+3. Ignores certain non-commercial aircrafts. 
 
 
 # ESP32 Flight Radar
