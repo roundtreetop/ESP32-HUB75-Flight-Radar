@@ -2208,7 +2208,7 @@ void fetchRoutesForTrackedAircraft() {
   http.begin("http://adsb.im/api/0/routeset");
 
   http.addHeader("User-Agent",
-                 "ESP32-ADSB-Display/1.0 (xaviersx.phy@gmail.com)");
+                 "ESP32-ADSB-Display/1.0 (@youremail)");
   http.addHeader("Content-Type", "application/json");
 
   http.setConnectTimeout(3000);
