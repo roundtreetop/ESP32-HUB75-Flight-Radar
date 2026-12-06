@@ -59,14 +59,11 @@ bool hasFlightData = false;
 int consecutiveFetchFailures = 0;
 const int API_ERROR_FAIL_THRESHOLD = 3;
 
-const int FLIGHT_FETCH_RETRIES = 3;
+const int FLIGHT_FETCH_RETRIES = 2;
 //const int ROUTE_FETCH_RETRIES = 2;
 const int MAX_TRACKED_AIRCRAFT = 20;
 //const unsigned long ROUTE_FETCH_DELAY_MS = 100;
 const unsigned long FETCH_RETRY_ON_FAIL_MS = 7000;
-const unsigned long ROUTE_BATCH_WAIT_MS = 1000;
-bool routeBatchPending = false;
-unsigned long routeBatchReadyAt = 0;
 
 struct AircraftSnapshot {
   char callsign[12];
@@ -2211,10 +2208,11 @@ void fetchRoutesForTrackedAircraft() {
   http.begin("http://adsb.im/api/0/routeset");
 
   http.addHeader("User-Agent",
-                 "ESP32-ADSB-Display/1.0 (@youremail)");
+                 "ESP32-ADSB-Display/1.0 (xaviersx.phy@gmail.com)");
   http.addHeader("Content-Type", "application/json");
 
-  http.setTimeout(15000);
+  http.setConnectTimeout(3000);
+  http.setTimeout(5000);
 
   int statusCode = http.POST(body);
 
@@ -2296,7 +2294,8 @@ bool fetchAircraftList() {
     http.begin(url);
     http.addHeader("Accept", "application/json");
     http.setUserAgent("ESP32-Flight-Radar");
-    http.setTimeout(10000);
+    http.setConnectTimeout(4000);
+    http.setTimeout(7000);
 
     statusCode = http.GET();
     if (statusCode != HTTP_CODE_OK) {
@@ -2304,7 +2303,7 @@ bool fetchAircraftList() {
                     statusCode, attempt, FLIGHT_FETCH_RETRIES);
       http.end();
       if (attempt < FLIGHT_FETCH_RETRIES) {
-        delay(500 * attempt);
+        delay(250 * attempt);
       }
       continue;
     }
@@ -2346,7 +2345,7 @@ bool fetchAircraftList() {
   }
 
   if (trackedAircraftCount == 0) {
-      routeBatchPending = false;
+      //routeBatchPending = false;
       applyTrackedAircraft(-1);
       Serial.println("No aircraft in range");
       return true;
@@ -2364,12 +2363,15 @@ bool fetchAircraftList() {
                   trackedAircraft[i].isHelicopter ? " heli" : "");
   }
 
-  // Schedule one route batch, at least 30 seconds after
-  // the aircraft list has been created.
-  routeBatchPending = true;
-  routeBatchReadyAt = millis() + ROUTE_BATCH_WAIT_MS;
+  // Fetch all routes immediately before starting display cycling.
+  Serial.println("Aircraft list acquired. Fetching routes...");
 
-  Serial.printf("Route batch scheduled in 30 seconds\n");
+  unsigned long routeStartMs = millis();
+
+  fetchRoutesForTrackedAircraft();
+
+  Serial.printf("Route fetching completed in %lu ms\n",
+                millis() - routeStartMs);
 
   return true;
 }
@@ -2546,13 +2548,7 @@ void loop() {
     lastDisplayCycleMs = millis();
   }
 
-  // 2. Fetch all routes in one batch after 30 seconds
-  if (routeBatchPending &&
-      (long)(millis() - routeBatchReadyAt) >= 0) {
 
-    routeBatchPending = false;
-    fetchRoutesForTrackedAircraft();
-  }
 
   // 3. Display aircraft using the in-memory buffer
   if (trackedAircraftCount > 0) {
